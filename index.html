@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>مشّاي – مكان المشي اليومي</title>
+<meta name="claude:search" content="تطبيق ويب عربي للجوال يساعدك على المشي كل يوم. تكتب المسافة بالكيلومتر أو بالمتر فيعطيك نقطة بداية عشوائية جديدة ولا يكرر نفس المكان خلال أربعة أيام، ويفتح لك الاتجاهات في خرائط جوجل ويحسب المسافة التي مشيتها بالـ GPS. يشبه تطبيقات تتبع المشي والجري.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d4ed8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="مشّاي">
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap">
+<style>
+:root{--bg:#eef3f7;--card:#fff;--ink:#10283a;--mute:#5b7183;--line:#d5e0e8;--acc:#1d4ed8;--acc-ink:#fff;--sun:#f5b83d;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1a25;--card:#14283a;--ink:#e8f0f6;--mute:#93a9b9;--line:#24415a;--acc:#5b8cff;--acc-ink:#07121d}}
+:root[data-theme="dark"]{--bg:#0d1a25;--card:#14283a;--ink:#e8f0f6;--mute:#93a9b9;--line:#24415a;--acc:#5b8cff;--acc-ink:#07121d}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.7 "Cairo",system-ui,sans-serif}
+main{max-width:520px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:26px;font-weight:900;margin:8px 0 2px}
+.sub{color:var(--mute);margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
+.big{display:flex;align-items:baseline;gap:10px;justify-content:center}
+.big input{width:150px;font:900 64px/1 "Cairo",sans-serif;text-align:center;color:var(--ink);background:transparent;border:0;border-bottom:3px solid var(--acc);padding:0 0 4px;direction:ltr}
+.big input:focus{outline:none;border-bottom-color:var(--sun)}
+.seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:14px auto 0;width:max-content}
+.seg button{border:0;background:transparent;color:var(--mute);font:700 15px "Cairo",sans-serif;padding:8px 22px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--acc);color:var(--acc-ink)}
+.chips{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.chips button{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:20px;padding:4px 14px;font:400 14px "Cairo",sans-serif;cursor:pointer}
+.btn{display:block;width:100%;border:0;border-radius:14px;background:var(--acc);color:var(--acc-ink);font:900 18px "Cairo",sans-serif;padding:13px;margin-top:16px;cursor:pointer;text-align:center;text-decoration:none}
+.btn.alt{background:transparent;color:var(--acc);border:2px solid var(--acc)}
+.btn:focus-visible,.seg button:focus-visible,.chips button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.btn:disabled{opacity:.6}
+h2{font-size:18px;margin:0 0 6px}
+.place{font-size:22px;font-weight:900;margin:0}
+.muted{color:var(--mute);font-size:14px;margin:4px 0 0}
+.err{color:#c2410c;font-weight:700;margin-top:10px}
+.bar{height:14px;background:var(--line);border-radius:8px;overflow:hidden;margin:12px 0}
+.bar i{display:block;height:100%;width:0;background:var(--sun);transition:width .4s}
+.stats{display:flex;justify-content:space-between;text-align:center}
+.stats b{display:block;font-size:26px;font-weight:900;direction:ltr}
+.stats span{font-size:13px;color:var(--mute)}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+li:first-child{border-top:0}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>مشّاي</h1>
+<p class="sub">اكتب كم بدك تمشي، وخذ مكان جديد كل يوم.</p>
+
+<section class="card" aria-label="المسافة">
+  <div class="big"><input id="amt" type="number" inputmode="decimal" min="0" step="any" value="2" aria-label="المسافة"><span id="unitLbl" style="font-weight:700;color:var(--mute)">كم</span></div>
+  <div class="seg" role="group" aria-label="الوحدة">
+    <button id="uKm" aria-pressed="true">كيلومتر</button>
+    <button id="uM" aria-pressed="false">متر</button>
+  </div>
+  <div class="chips" id="chips"></div>
+  <button class="btn" id="gen">جيب لي مكان اليوم</button>
+  <p class="muted" style="text-align:center">أول مرة بيطلع لك طلب إذن الموقع. اضغط "السماح".</p>
+  <div class="err" id="err" role="alert"></div>
+</section>
+
+<section class="card" id="res" hidden>
+  <h2>مسار اليوم</h2>
+  <p class="place" id="pl"></p>
+  <p class="muted" id="pl2"></p>
+  
+  <a class="btn alt" id="loop" target="_blank" rel="noopener">افتح مسار المشي (خرائط جوجل)</a>
+  <button class="btn" id="start">ابدأ المشي</button>
+  <button class="btn alt" id="again">غيّر المسار</button>
+  <p class="muted">المسار تقريبي، والتطبيق بيحسب المسافة اللي مشيتها فعلاً. تأكد إن المسار آمن قبل ما تمشي، وإذا مش مناسب اضغط غيّر المسار.</p>
+</section>
+
+<section class="card" id="trk" hidden>
+  <h2 id="trkT">عم تمشي...</h2>
+  <div class="bar"><i id="fill"></i></div>
+  <div class="stats">
+    <div><b id="sDone">0</b><span>مشيت (متر)</span></div>
+    <div><b id="sLeft">0</b><span>باقي (متر)</span></div>
+    <div><b id="sTime">00:00</b><span>الوقت</span></div>
+  </div>
+  <button class="btn alt" id="stop">أوقف</button>
+</section>
+
+<section class="card" id="histC" hidden>
+  <h2>آخر الأماكن</h2>
+  <ul id="hist"></ul>
+</section>
+</main>
+
+<script>
+(function(){
+var R=6371000,KEY="mashshay.history.v1";
+var $=function(i){return document.getElementById(i)};
+var unit="km",pick=null,me=null,target=0,watchId=null,timer=null,wake=null;
+var rad=function(d){return d*Math.PI/180},deg=function(r){return r*180/Math.PI};
+
+function dist(a,b){var dl=rad(b.lat-a.lat),dn=rad(b.lon-a.lon);
+  var x=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dn/2)*Math.sin(dn/2);
+  return 2*R*Math.asin(Math.sqrt(x));}
+function dest(p,d,br){var dr=d/R,b=rad(br),l1=rad(p.lat),o1=rad(p.lon);
+  var l2=Math.asin(Math.sin(l1)*Math.cos(dr)+Math.cos(l1)*Math.sin(dr)*Math.cos(b));
+  var o2=o1+Math.atan2(Math.sin(b)*Math.sin(dr)*Math.cos(l1),Math.cos(dr)-Math.sin(l1)*Math.sin(l2));
+  return {lat:deg(l2),lon:deg(o2)};}
+function bearing(a,b){var l1=rad(a.lat),l2=rad(b.lat),dn=rad(b.lon-a.lon);
+  return (deg(Math.atan2(Math.sin(dn)*Math.cos(l2),Math.cos(l1)*Math.sin(l2)-Math.sin(l1)*Math.cos(l2)*Math.cos(dn)))+360)%360;}
+var DIRS=["شمال","شمال شرق","شرق","جنوب شرق","جنوب","جنوب غرب","غرب","شمال غرب"];
+function dirName(b){return DIRS[Math.round(b/45)%8];}
+function ll(p){return p.lat.toFixed(6)+","+p.lon.toFixed(6);}
+function fmt(m){return m>=1000?(m/1000).toFixed(1).replace(/\.0$/,"")+" كم":Math.round(m)+" متر";}
+
+function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function daysAgo(k){var a=new Date(k+"T00:00:00"),b=new Date(today()+"T00:00:00");return Math.round((b-a)/86400000);}
+function load(){try{var v=JSON.parse(localStorage.getItem(KEY)||"[]");return Array.isArray(v)?v:[];}catch(e){return [];}}
+function save(h){try{localStorage.setItem(KEY,JSON.stringify(h));}catch(e){}}
+function pruned(){return load().filter(function(e){var d=daysAgo(e.day);return d>=0&&d<=7;});}
+
+function renderHist(){var h=pruned().sort(function(a,b){return a.day<b.day?1:-1;});
+  $("histC").hidden=!h.length;
+  $("hist").innerHTML=h.map(function(e){var d=daysAgo(e.day);
+    return "<li><span>"+(d===0?"اليوم":d===1?"أمس":"قبل "+d+" أيام")+"</span><span>"+(typeof e.b==="number"?dirName(e.b)+" – ":"")+fmt(e.target)+"</span></li>";}).join("");}
+
+function getPos(){return new Promise(function(ok,no){
+  if(!navigator.geolocation){no(new Error("الجهاز ما بيدعم تحديد الموقع."));return;}
+  navigator.geolocation.getCurrentPosition(function(p){ok({lat:p.coords.latitude,lon:p.coords.longitude});},
+    function(e){
+      var inFrame=false;try{inFrame=window.self!==window.top;}catch(x){inFrame=true;}
+      var msg;
+      if(e&&e.code===1)msg=inFrame?"المتصفح منع الموقع داخل هذه الصفحة. افتح الرابط مباشرة في متصفح الجوال (كروم أو سفاري) مش من داخل تطبيق ثاني، وبعدها اضغط السماح.":"الإذن مرفوض. اضغط على أيقونة القفل بجانب عنوان الصفحة، اختار الموقع، وغيّره إلى السماح، وبعدها أعد المحاولة.";
+      else if(e&&e.code===3)msg="تأخر تحديد الموقع. اطلع لمكان مفتوح وتأكد إن الـ GPS شغال، وجرب مرة ثانية.";
+      else msg="ما قدرت أحدد موقعك. فعّل الـ GPS وجرب مرة ثانية.";
+      no(new Error(msg));},
+    {enableHighAccuracy:true,timeout:20000,maximumAge:0});});}
+
+function readTarget(){var v=parseFloat($("amt").value);if(!(v>0))return 0;return unit==="km"?v*1000:v;}
+
+function ad(a,b){var d=Math.abs(a-b)%360;return d>180?360-d:d;}
+function choose(){
+  var recent=pruned().filter(function(e){return daysAgo(e.day)<=4&&e.day!==today()&&typeof e.b==="number";});
+  var best=0,bs=-1;
+  for(var i=0;i<60;i++){
+    var b=Math.random()*360;
+    var m=recent.length?Math.min.apply(null,recent.map(function(e){return ad(b,e.b);})):360;
+    if(m>bs){bs=m;best=b;}
+    if(m>=70&&Math.random()<0.5)break;
+  }
+  return best;}
+
+function show(){
+  var lb=pick;
+  $("pl").textContent="امشِ باتجاه "+dirName(lb)+" وارجع لنفس المكان";
+  $("pl2").textContent="المسافة المطلوبة: "+fmt(target)+" – تبدأ وتخلص من مكانك الحالي";
+  var r=target/(2*Math.PI)/1.3,c=dest(me,r,lb),w=[];
+  for(var k=1;k<=3;k++)w.push(ll(dest(c,r,(lb+180+k*90)%360)));
+  var base="https://www.google.com/maps/dir/?api=1&travelmode=walking";
+  
+  $("loop").href=base+"&origin="+ll(me)+"&destination="+ll(me)+"&waypoints="+encodeURIComponent(w.join("|"));
+  $("res").hidden=false;$("res").scrollIntoView({behavior:"smooth",block:"start"});}
+
+function generate(){
+  $("err").textContent="";
+  target=readTarget();
+  if(!target){$("err").textContent="اكتب مسافة أكبر من صفر.";return;}
+  var g=$("gen");g.disabled=true;g.textContent="اضغط السماح عند ظهور الطلب...";
+  getPos().then(function(p){me=p;pick=choose();show();})
+   .catch(function(e){$("err").textContent=e.message;})
+   .then(function(){g.disabled=false;g.textContent="جيب لي مكان اليوم";});}
+
+var walked=0,last=null,t0=0;
+function upd(){var left=Math.max(0,target-walked);
+  $("sDone").textContent=Math.round(walked);$("sLeft").textContent=Math.round(left);
+  $("fill").style.width=Math.min(100,walked/target*100)+"%";
+  var s=Math.floor((Date.now()-t0)/1000);
+  $("sTime").textContent=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");}
+
+function startWalk(){
+  var h=pruned().filter(function(e){return e.day!==today();});
+  h.push({day:today(),b:pick,target:target});save(h);renderHist();
+  walked=0;last=null;t0=Date.now();
+  $("trk").hidden=false;$("trkT").textContent="عم تمشي...";upd();
+  $("trk").scrollIntoView({behavior:"smooth",block:"start"});
+  if(navigator.geolocation){
+    watchId=navigator.geolocation.watchPosition(function(p){
+      if(p.coords.accuracy>40)return;
+      var q={lat:p.coords.latitude,lon:p.coords.longitude};
+      if(last){var d=dist(last,q);if(d<4)return;if(d<150)walked+=d;}
+      last=q;upd();
+      if(walked>=target&&$("trkT").textContent!=="خلصت، برافو!"){$("trkT").textContent="خلصت، برافو!";if(navigator.vibrate)navigator.vibrate([300,150,300]);}
+    },function(){$("trkT").textContent="تعذر تتبع الموقع. تأكد من إذن الموقع.";},{enableHighAccuracy:true,maximumAge:2000});}
+  timer=setInterval(upd,1000);
+  try{if(navigator.wakeLock)navigator.wakeLock.request("screen").then(function(w){wake=w;}).catch(function(){});}catch(e){}}
+
+function stopWalk(){
+  if(watchId!==null&&navigator.geolocation)navigator.geolocation.clearWatch(watchId);
+  watchId=null;clearInterval(timer);
+  try{if(wake)wake.release();}catch(e){} wake=null;
+  $("trkT").textContent="وقفت عند "+fmt(walked);}
+
+function setUnit(u){unit=u;
+  $("uKm").setAttribute("aria-pressed",u==="km");$("uM").setAttribute("aria-pressed",u==="m");
+  $("unitLbl").textContent=u==="km"?"كم":"متر";
+  var vals=u==="km"?[1,2,3,5]:[500,1000,1500,2000];
+  $("chips").innerHTML=vals.map(function(v){return "<button type=\"button\" data-v=\""+v+"\">"+v+(u==="km"?" كم":" متر")+"</button>";}).join("");}
+
+$("chips").addEventListener("click",function(e){var v=e.target.getAttribute("data-v");if(v)$("amt").value=v;});
+$("uKm").onclick=function(){setUnit("km");$("amt").value=2;};
+$("uM").onclick=function(){setUnit("m");$("amt").value=1000;};
+$("gen").onclick=generate;$("again").onclick=generate;
+$("start").onclick=startWalk;$("stop").onclick=stopWalk;
+setUnit("km");renderHist();
+})();
+</script>
+<script>
+if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}
+</script>
+</body>
+</html>
